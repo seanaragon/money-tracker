@@ -330,7 +330,6 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;mi
 .ed-l{font-size:12.5px;color:var(--ink-3);margin-bottom:-6px}
 .ed-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ed-row .fld{width:100%;margin-top:6px}
-.ed-acts .btn-danger{margin-left:auto}
 .row .pen{width:13px;height:13px;margin-left:8px;color:var(--ink-3);opacity:.5;vertical-align:-2px}
 .row:hover .pen,.row:focus-visible .pen{opacity:1}
 
@@ -346,21 +345,39 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;mi
   .toast,.copybox{animation:rise .18s ease-out}
   @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
   .bar i,.stack,.ti .tb i{transition:width .25s ease,height .25s ease}
-  /* moving between months / views */
-  .go-next{animation:goNext .3s cubic-bezier(.2,.7,.2,1)}
-  .go-prev{animation:goPrev .3s cubic-bezier(.2,.7,.2,1)}
-  .go-fade{animation:goFade .26s ease-out}
-  @keyframes goNext{from{opacity:0;transform:translateX(32px)}}
-  @keyframes goPrev{from{opacity:0;transform:translateX(-32px)}}
-  @keyframes goFade{from{opacity:0;transform:translateY(8px)}}
-  /* a new entry slides in and glows for a moment */
-  .row.just{animation:justIn 1.6s ease-out}
-  @keyframes justIn{0%{opacity:0;transform:translateY(-8px);background:color-mix(in srgb,var(--pos) 16%,transparent)}18%{opacity:1;transform:none;background:color-mix(in srgb,var(--pos) 16%,transparent)}100%{background:transparent}}
-  .add-btn.ok{animation:addOk .4s cubic-bezier(.3,1.6,.5,1)}
-  @keyframes addOk{40%{transform:scale(.94)}}
+  /* quiet motion: short, small distances, one easing everywhere */
+  :root{--ease:cubic-bezier(.2,0,0,1)}
+  .btn,.chip,.icon-btn,.seg button,.mo,.link{transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease),transform .12s var(--ease)}
+  .btn:active,.chip:active,.icon-btn:active,.seg button:active{transform:scale(.97)}
+  .go-next{animation:goNext .24s var(--ease)}
+  .go-prev{animation:goPrev .24s var(--ease)}
+  .go-fade{animation:goFade .2s var(--ease)}
+  @keyframes goNext{from{opacity:.001;transform:translateX(14px)}}
+  @keyframes goPrev{from{opacity:.001;transform:translateX(-14px)}}
+  @keyframes goFade{from{opacity:.001;transform:translateY(4px)}}
+  .when-panel:not([hidden]),.suggest:not([hidden]),.theme-panel:not([hidden]),.ed-confirm{animation:goFade .18s var(--ease)}
+  .modal:not([hidden]){animation:fadeIn .18s var(--ease)}
+  .modal:not([hidden]) .modal-card{animation:sheetUp .24s var(--ease)}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes sheetUp{from{opacity:.001;transform:translateY(12px)}}
+  /* a new entry fades in with a faint tint that clears */
+  .row.just{animation:justIn 1.2s var(--ease)}
+  @keyframes justIn{0%{opacity:0;transform:translateY(-3px);background:var(--track)}20%{opacity:1;transform:none;background:var(--track)}100%{background:transparent}}
+  .add-btn .lbl{display:inline-flex;align-items:center;gap:6px;animation:goFade .18s var(--ease)}
 }
-.add-btn.ok{background:var(--pos);border-color:var(--pos);color:#fff}
-.add-btn .ck{width:15px;height:15px}
+.add-btn .ck{width:14px;height:14px}
+/* edit sheet: Save sits bottom-right where the thumb lands; Delete lives apart and always asks first */
+.ed-foot{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.ed-del{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;color:var(--neg);font-size:13px;font-weight:500}
+.ed-del svg{width:14px;height:14px}
+.ed-btns{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.ed-btns .btn{height:44px;border-radius:12px;font-size:14px}
+.ed-btns .grow{flex:1}
+.ed-confirm{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.ed-confirm p{margin:0;font-size:14px;line-height:1.45}
+.ed-confirm .sub{color:var(--ink-3);font-size:12.5px}
+.btn-danger-solid{background:var(--neg);border-color:var(--neg);color:#fff}
+.btn-danger-solid:hover{background:var(--neg);border-color:var(--neg);opacity:.9}
 #viewMonth,#viewYear{touch-action:pan-y}
 @media (pointer:coarse){.keys{display:none}}
 
@@ -626,6 +643,7 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;mi
   <form class="modal-card" id="editForm" role="dialog" aria-modal="true" aria-labelledby="edTitle" autocomplete="off" tabindex="-1">
     <div class="tp-head"><b id="edTitle">Edit entry</b><button type="button" class="icon-btn" data-act="edit-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
     <div id="edBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div id="edFoot" class="ed-foot"></div>
   </form>
 </div>
 
@@ -1694,11 +1712,10 @@ function confirmAdded(id) {
   const btn = document.querySelector(".add-btn");
   if (btn) {
     clearTimeout(btn._t);
-    btn.innerHTML = '<svg class="ck" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Added';
-    btn.classList.remove("ok"); void btn.offsetWidth; btn.classList.add("ok");
-    btn._t = setTimeout(() => { btn.classList.remove("ok"); btn.textContent = "Add"; }, 1300);
+    btn.innerHTML = '<span class="lbl"><svg class="ck" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Added</span>';
+    btn._t = setTimeout(() => { btn.innerHTML = '<span class="lbl">Add</span>'; }, 1100);
   }
-  if (!calm() && navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  if (!calm() && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
 }
 function flashNew() {
   if (!flashId) return;
@@ -2290,7 +2307,20 @@ function renderEdit() {
     '<label class="ed-l" for="ed-amt">Amount</label><div class="fld"><span class="cur">' + esc(cfg().currency) + '</span><input id="ed-amt" inputmode="decimal" value="' + esc(d.amt) + '"></div>' +
     (isOut ? '<span class="ed-l">Bucket</span><div class="chips" role="group" aria-label="Bucket" style="display:flex;flex-wrap:wrap;gap:6px">' + BUCKETS.map(b => '<button type="button" class="chip" data-edb="' + b.k + '" aria-pressed="' + (d.b === b.k) + '"><i class="dot" style="--c:' + colorOf(b.k) + '"></i>' + b.label + "</button>").join("") + "</div>" : "") +
     '<div class="ed-row"><div><label class="ed-l" for="ed-date">Date</label><div class="fld"><input id="ed-date" type="date" value="' + d.date + '"></div></div><div><label class="ed-l" for="ed-time">Time</label><div class="fld"><input id="ed-time" type="time" value="' + d.time + '"></div></div></div>' +
-    '<div class="ex-acts ed-acts"><button type="submit" class="btn btn-primary">Save changes</button><button type="button" class="btn" data-act="edit-close">Cancel</button><button type="button" class="btn btn-danger" data-act="edit-delete">Delete</button></div>';
+    "";
+  renderEditFoot();
+}
+function renderEditFoot() {
+  const d = S.edit, el = $("#edFoot"); if (!d) { el.innerHTML = ""; return; }
+  if (d.confirmDel) {
+    const e = findEntry(d.id);
+    el.innerHTML = '<div class="ed-confirm" role="group" aria-labelledby="edcq"><p id="edcq">Delete <b>' + esc(e ? e.desc : d.desc) + "</b>" + (e ? " · " + esc(money(e.amt)) : "") + '?<br><span class="sub">It disappears from ' + (e ? MONTHS[e.m - 1] : "this month") + ". You can still undo it for a few seconds.</span></p>" +
+      '<div class="ed-btns"><button type="button" class="btn btn-danger-solid" data-act="edit-delete-yes">Delete</button><button type="button" class="btn grow" data-act="edit-delete-no">Keep it</button></div></div>';
+    const keep = el.querySelector('[data-act="edit-delete-no"]'); if (keep) keep.focus();
+  } else {
+    el.innerHTML = '<button type="button" class="ed-del" data-act="edit-delete"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>Delete this entry</button>' +
+      '<div class="ed-btns"><button type="button" class="btn" data-act="edit-close">Cancel</button><button type="submit" class="btn btn-primary grow">Save changes</button></div>';
+  }
 }
 function saveEdit() {
   const dr = S.edit; if (!dr) return;
@@ -2395,7 +2425,9 @@ function onAct(act, el) {
     case "mark-paid": markPaid(el.dataset.id); break;
     case "clear-filter": S.filter = "all"; S.q = ""; $("#q").value = ""; renderMonth(); break;
     case "edit-close": closeEdit(); break;
-    case "edit-delete": { const e = S.edit && findEntry(S.edit.id); closeEdit(); if (e) removeEntry(e); break; }
+    case "edit-delete": if (S.edit) { S.edit.confirmDel = true; S.edit.armedAt = Date.now(); renderEditFoot(); } break;
+    case "edit-delete-no": if (S.edit) { S.edit.confirmDel = false; renderEditFoot(); const b = $(".ed-del"); if (b) b.focus(); } break;
+    case "edit-delete-yes": { if (!S.edit || Date.now() - (S.edit.armedAt || 0) < 350) break; const e = findEntry(S.edit.id); closeEdit(); if (e) removeEntry(e); break; }
     case "go-plan": nav("plan"); break;
     case "welcome-done": setMeta({ welcomeDone: true }); renderMonth(); break;
     case "plan-edit": {
@@ -2503,6 +2535,7 @@ document.addEventListener("keydown", ev => {
   if (ev.key === "Escape") {
     if (S.exp) { closeExport(); return; }
     if (S.themeOpen) { S.themeOpen = false; renderTheme(); $("#themeBtn").focus(); return; }
+    if (S.edit && S.edit.confirmDel) { S.edit.confirmDel = false; renderEditFoot(); return; }
     if (S.edit) { closeEdit(); return; }
   }
   if (t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
@@ -2539,7 +2572,7 @@ document.addEventListener("submit", ev => {
   const f = ev.target;
   ev.preventDefault();
   if (f.id === "addForm") submitAdd();
-  else if (f.id === "editForm") saveEdit();
+  else if (f.id === "editForm") { if (S.edit && S.edit.confirmDel) return; saveEdit(); }
   else if (f.id === "planForm") {
     const v = {}; let bad = false;
     for (const k of ["income"].concat(KEYS)) { const raw = $("#pl-" + k).value.trim(); const n = raw ? parseAmt(raw) : 0; if (!(n >= 0)) bad = true; v[k] = n > 0 ? n : 0; }
