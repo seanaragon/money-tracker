@@ -3,23 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F1EBE1">
 <meta name="description" content="Track what you earn, spend and save each month. Works offline and keeps your entries on your phone.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Money">
 <title>Money Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>
+(function(){try{var l=JSON.parse(localStorage.getItem("moneytracker.look")||"null");var m=(l&&l.mode)||"auto";var ok=function(h){return /^#[0-9a-f]{6}$/i.test(h||"")};var L=function(h){var n=parseInt(h.slice(1),16);var c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};var dark=m==="dark"||(m==="custom"&&ok(l.bg)&&L(l.bg)<.18)||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);var bg=m==="custom"&&ok(l.bg)?l.bg:(dark?"#1B1815":"#F1EBE1");document.documentElement.style.colorScheme=dark?"dark":"light";var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content",dark?"dark":"light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",bg);}catch(e){}})();
+</script>
+<style>html,body{margin:0}body{font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
 <script>
 (() => {
   const api = {
-    version: "2026-12-25d",
+    version: "2026-12-25e",
     ready: false,
     apply() {
       if (waiting) {
@@ -130,9 +134,10 @@
   --pos:#86BC79;--neg:#E8826B;--shadow:rgba(0,0,0,.55);--scrim:rgba(0,0,0,.6);color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{background:var(--paper);touch-action:manipulation;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+html{background:var(--paper);min-height:100%;touch-action:manipulation;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
 body{background:var(--paper);background-image:radial-gradient(ellipse 92% 42% at 50% -8%,color-mix(in srgb,var(--field) 72%,transparent),transparent 72%);background-repeat:no-repeat;color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;min-height:100dvh;touch-action:manipulation;overscroll-behavior-x:none;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);pointer-events:none}
+body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-bottom,0px);z-index:30;background:var(--paper);pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 button{cursor:pointer}
@@ -1313,6 +1318,15 @@ function storageLine() {
 }
 
 /* ---------- theme ---------- */
+function syncSystemBars(l) {
+  const dark = l.mode === "dark" || (l.mode === "custom" && lum(l.bg) < 0.18) || (l.mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const bg = l.mode === "custom" ? l.bg : (dark ? "#1B1815" : "#F1EBE1");
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  const cs = document.querySelector('meta[name="color-scheme"]');
+  if (cs) cs.setAttribute("content", dark ? "dark" : "light");
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute("content", bg);
+}
 function applyLook(l) {
   l = normLook(l);
   const r = document.documentElement;
@@ -1326,8 +1340,7 @@ function applyLook(l) {
     r.removeAttribute("data-base");
   }
   lsSet(LS_LOOK, JSON.stringify(l));
-  const tc = document.querySelector('meta[name="theme-color"]');
-  if (tc) requestAnimationFrame(() => tc.setAttribute("content", getComputedStyle(document.body).backgroundColor));
+  syncSystemBars(l);
 }
 function renderTheme() {
   const l = cfg().look, panel = $("#themePanel");
@@ -3006,6 +3019,7 @@ $("#yChart").addEventListener("pointerover", ev => {
 });
 $("#yChart").addEventListener("pointerleave", () => { if (yearAvg) $("#yReadout").textContent = readoutText(yearAvg, "Average month") + ". Tap a month to open it."; });
 window.addEventListener("mt-update-ready", () => { S.updateReady = true; S.updating = false; renderUpdateBar(); if (S.view === "plan") renderData(); });
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (cfg().look.mode === "auto") syncSystemBars(cfg().look); }); } catch (e) {}
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); B.installPrompt = e; schedule(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && refreshToday()) schedule(); });
 setInterval(() => { if (refreshToday()) schedule(); else if (S.addOpen && (!S.add.when || S.add.when.now)) renderWhen(); }, 60000);
