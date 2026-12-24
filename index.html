@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F1EBE1">
 <meta name="description" content="Track what you earn, spend and save each month. Works offline and keeps your entries on your phone.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +13,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-(function(){try{var l=JSON.parse(localStorage.getItem("moneytracker.look")||"null");var m=(l&&l.mode)||"auto";var ok=function(h){return /^#[0-9a-f]{6}$/i.test(h||"")};var L=function(h){var n=parseInt(h.slice(1),16);var c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};var dark=m==="dark"||(m==="custom"&&ok(l.bg)&&L(l.bg)<.18)||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);var bg=m==="custom"&&ok(l.bg)?l.bg:(dark?"#1B1815":"#F1EBE1");document.documentElement.style.colorScheme=dark?"dark":"light";var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content",dark?"dark":"light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content",bg);}catch(e){}})();
+(function(){try{var l=JSON.parse(localStorage.getItem("moneytracker.look")||"null");var m=(l&&l.mode)||"auto";var ok=function(h){return /^#[0-9a-f]{6}$/i.test(h||"")};var L=function(h){var n=parseInt(h.slice(1),16);var c=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};var dark=m==="dark"||(m==="custom"&&ok(l.bg)&&L(l.bg)<.18)||(m==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);var bg=m==="custom"&&ok(l.bg)?l.bg:(dark?"#1B1815":"#F1EBE1");var r=document.documentElement;r.style.colorScheme=dark?"dark":"light";r.style.backgroundColor=bg;var add=function(n,v){var e=document.createElement("meta");e.name=n;e.content=v;document.head.appendChild(e);};add("color-scheme",dark?"dark":"light");add("theme-color",bg);}catch(e){}})();
 </script>
 <style>html,body{margin:0}body{font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -23,7 +21,7 @@
 <script>
 (() => {
   const api = {
-    version: "2026-12-25e",
+    version: "2026-12-25f",
     ready: false,
     apply() {
       if (waiting) {
@@ -1318,14 +1316,21 @@ function storageLine() {
 }
 
 /* ---------- theme ---------- */
+function setMetaTag(name, val) {
+  document.querySelectorAll('meta[name="' + name + '"]').forEach(m => m.remove());
+  const m = document.createElement("meta");
+  m.name = name; m.content = val;
+  document.head.appendChild(m);
+}
 function syncSystemBars(l) {
   const dark = l.mode === "dark" || (l.mode === "custom" && lum(l.bg) < 0.18) || (l.mode === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   const bg = l.mode === "custom" ? l.bg : (dark ? "#1B1815" : "#F1EBE1");
-  document.documentElement.style.colorScheme = dark ? "dark" : "light";
-  const cs = document.querySelector('meta[name="color-scheme"]');
-  if (cs) cs.setAttribute("content", dark ? "dark" : "light");
-  const tc = document.querySelector('meta[name="theme-color"]');
-  if (tc) tc.setAttribute("content", bg);
+  const r = document.documentElement;
+  r.style.colorScheme = dark ? "dark" : "light";
+  r.style.backgroundColor = bg;
+  if (document.body) document.body.style.backgroundColor = bg;
+  setMetaTag("color-scheme", dark ? "dark" : "light");
+  setMetaTag("theme-color", bg);
 }
 function applyLook(l) {
   l = normLook(l);
